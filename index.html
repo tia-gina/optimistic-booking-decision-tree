@@ -1,0 +1,318 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Optimistic Booking — Recommendation Decision Tree</title>
+<link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@300;400;500;600&family=DM+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+  :root {
+    --bg: #f7f6f2;
+    --surface: #ffffff;
+    --border: #e2e0d8;
+    --text-primary: #1a1917;
+    --text-secondary: #6b6960;
+    --text-muted: #9c9a91;
+
+    --purple-50: #EEEDFE;
+    --purple-200: #AFA9EC;
+    --purple-600: #534AB7;
+    --purple-800: #3C3489;
+    --purple-900: #26215C;
+
+    --teal-50: #E1F5EE;
+    --teal-200: #5DCAA5;
+    --teal-600: #0F6E56;
+    --teal-800: #085041;
+
+    --coral-50: #FAECE7;
+    --coral-200: #F0997B;
+    --coral-600: #993C1D;
+    --coral-800: #712B13;
+
+    --amber-50: #FAEEDA;
+    --amber-200: #EF9F27;
+    --amber-600: #854F0B;
+    --amber-800: #633806;
+
+    --gray-50: #F1EFE8;
+    --gray-200: #B4B2A9;
+    --gray-600: #5F5E5A;
+    --gray-800: #444441;
+  }
+
+  body {
+    font-family: 'DM Sans', sans-serif;
+    background: var(--bg);
+    color: var(--text-primary);
+    padding: 48px 24px 80px;
+    min-height: 100vh;
+  }
+
+  .page-header {
+    max-width: 760px;
+    margin: 0 auto 48px;
+  }
+
+  .eyebrow {
+    font-family: 'DM Mono', monospace;
+    font-size: 11px;
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+    color: var(--text-muted);
+    margin-bottom: 12px;
+  }
+
+  h1 {
+    font-size: 28px;
+    font-weight: 600;
+    letter-spacing: -0.02em;
+    line-height: 1.2;
+    color: var(--text-primary);
+    margin-bottom: 10px;
+  }
+
+  .subtitle {
+    font-size: 15px;
+    color: var(--text-secondary);
+    line-height: 1.6;
+    font-weight: 300;
+  }
+
+  .chart-wrap {
+    max-width: 760px;
+    margin: 0 auto;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 16px;
+    padding: 48px 32px 40px;
+  }
+
+  svg.tree {
+    width: 100%;
+    height: auto;
+    display: block;
+  }
+
+  /* Legend */
+  .legend {
+    max-width: 760px;
+    margin: 24px auto 0;
+    display: flex;
+    gap: 24px;
+    flex-wrap: wrap;
+    align-items: center;
+  }
+
+  .legend-label {
+    font-size: 12px;
+    color: var(--text-muted);
+    font-family: 'DM Mono', monospace;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+    margin-right: 4px;
+  }
+
+  .legend-item {
+    display: flex;
+    align-items: center;
+    gap: 7px;
+    font-size: 13px;
+    color: var(--text-secondary);
+  }
+
+  .legend-dot {
+    width: 12px;
+    height: 12px;
+    border-radius: 3px;
+    flex-shrink: 0;
+  }
+
+  .dot-step   { background: var(--purple-50); border: 1.5px solid var(--purple-200); }
+  .dot-safety { background: var(--coral-50);  border: 1.5px solid var(--coral-200); }
+  .dot-action { background: var(--amber-50);  border: 1.5px solid var(--amber-200); }
+  .dot-ideal  { background: var(--teal-50);   border: 1.5px solid var(--teal-200); }
+  .dot-neutral{ background: var(--gray-50);   border: 1.5px solid var(--gray-200); }
+
+  .footer-note {
+    max-width: 760px;
+    margin: 20px auto 0;
+    font-size: 12px;
+    color: var(--text-muted);
+    font-family: 'DM Mono', monospace;
+  }
+</style>
+</head>
+<body>
+
+<div class="page-header">
+  <p class="eyebrow">Optimistic Booking · Configuration Logic</p>
+  <h1>Provider Recommendation Decision Tree</h1>
+  <p class="subtitle">Each provider is evaluated through 6 sequential steps. The evaluation exits as soon as a condition is met, and a flag with a recommended action is assigned.</p>
+</div>
+
+<div class="chart-wrap">
+<svg class="tree" viewBox="0 0 696 1040" xmlns="http://www.w3.org/2000/svg">
+  <defs>
+    <marker id="arr" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M2 1.5L8 5L2 8.5" fill="none" stroke="#9c9a91" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>
+    </marker>
+    <marker id="arr-no" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M2 1.5L8 5L2 8.5" fill="none" stroke="#9c9a91" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>
+    </marker>
+  </defs>
+
+  <!-- ── START ── -->
+  <rect x="248" y="16" width="200" height="38" rx="19" fill="#1a1917"/>
+  <text font-family="DM Sans, sans-serif" font-size="13" font-weight="500" fill="#f7f6f2" text-anchor="middle" dominant-baseline="central" x="348" y="35">Provider evaluation</text>
+
+  <!-- start → step1 -->
+  <line x1="348" y1="54" x2="348" y2="76" stroke="#9c9a91" stroke-width="1" marker-end="url(#arr)"/>
+
+  <!-- ── STEP 1 ── -->
+  <rect x="148" y="76" width="400" height="56" rx="10" fill="#EEEDFE" stroke="#AFA9EC" stroke-width="1"/>
+  <text font-family="DM Mono, monospace" font-size="10" font-weight="500" fill="#534AB7" text-anchor="middle" x="348" y="96" letter-spacing="0.08em">STEP 1</text>
+  <text font-family="DM Sans, sans-serif" font-size="13" font-weight="600" fill="#26215C" text-anchor="middle" x="348" y="114">Double-book rate — safety check</text>
+
+  <!-- step1 → diamond1 -->
+  <line x1="348" y1="132" x2="348" y2="152" stroke="#9c9a91" stroke-width="1" marker-end="url(#arr)"/>
+
+  <!-- Diamond 1 -->
+  <polygon points="348,152 428,178 348,204 268,178" fill="#ffffff" stroke="#c8c6be" stroke-width="1"/>
+  <text font-family="DM Sans, sans-serif" font-size="12" fill="#444441" text-anchor="middle" dominant-baseline="central" x="348" y="178">double-book rate &gt; 50%?</text>
+
+  <!-- YES right -->
+  <line x1="428" y1="178" x2="494" y2="178" stroke="#9c9a91" stroke-width="1" marker-end="url(#arr)"/>
+  <text font-family="DM Mono, monospace" font-size="10" fill="#9c9a91" text-anchor="middle" x="461" y="171">yes</text>
+  <rect x="494" y="155" width="168" height="56" rx="8" fill="#FAECE7" stroke="#F0997B" stroke-width="1"/>
+  <text font-family="DM Mono, monospace" font-size="10" font-weight="500" fill="#993C1D" text-anchor="middle" x="578" y="172" letter-spacing="0.06em">HIGH_DOUBLE_BOOK</text>
+  <text font-family="DM Sans, sans-serif" font-size="12" fill="#712B13" text-anchor="middle" x="578" y="191">Raise CPI +5pts</text>
+
+  <!-- NO down -->
+  <line x1="348" y1="204" x2="348" y2="224" stroke="#9c9a91" stroke-width="1" marker-end="url(#arr)"/>
+  <text font-family="DM Mono, monospace" font-size="10" fill="#9c9a91" x="354" y="218">no</text>
+
+  <!-- ── STEP 2 ── -->
+  <rect x="148" y="224" width="400" height="56" rx="10" fill="#EEEDFE" stroke="#AFA9EC" stroke-width="1"/>
+  <text font-family="DM Mono, monospace" font-size="10" font-weight="500" fill="#534AB7" text-anchor="middle" x="348" y="244" letter-spacing="0.08em">STEP 2</text>
+  <text font-family="DM Sans, sans-serif" font-size="13" font-weight="600" fill="#26215C" text-anchor="middle" x="348" y="262">Optimistic slots generated</text>
+
+  <line x1="348" y1="280" x2="348" y2="300" stroke="#9c9a91" stroke-width="1" marker-end="url(#arr)"/>
+
+  <!-- Diamond 2 -->
+  <polygon points="348,300 428,326 348,352 268,326" fill="#ffffff" stroke="#c8c6be" stroke-width="1"/>
+  <text font-family="DM Sans, sans-serif" font-size="12" fill="#444441" text-anchor="middle" dominant-baseline="central" x="348" y="326">slots opened = 0?</text>
+
+  <!-- YES right -->
+  <line x1="428" y1="326" x2="494" y2="326" stroke="#9c9a91" stroke-width="1" marker-end="url(#arr)"/>
+  <text font-family="DM Mono, monospace" font-size="10" fill="#9c9a91" text-anchor="middle" x="461" y="319">yes</text>
+  <rect x="494" y="303" width="168" height="56" rx="8" fill="#F1EFE8" stroke="#B4B2A9" stroke-width="1"/>
+  <text font-family="DM Mono, monospace" font-size="10" font-weight="500" fill="#5F5E5A" text-anchor="middle" x="578" y="320" letter-spacing="0.06em">NO_SLOTS</text>
+  <text font-family="DM Sans, sans-serif" font-size="12" fill="#444441" text-anchor="middle" x="578" y="339">Review provider config</text>
+
+  <!-- NO down -->
+  <line x1="348" y1="352" x2="348" y2="372" stroke="#9c9a91" stroke-width="1" marker-end="url(#arr)"/>
+  <text font-family="DM Mono, monospace" font-size="10" fill="#9c9a91" x="354" y="366">no</text>
+
+  <!-- ── STEP 3 ── -->
+  <rect x="148" y="372" width="400" height="56" rx="10" fill="#EEEDFE" stroke="#AFA9EC" stroke-width="1"/>
+  <text font-family="DM Mono, monospace" font-size="10" font-weight="500" fill="#534AB7" text-anchor="middle" x="348" y="392" letter-spacing="0.08em">STEP 3</text>
+  <text font-family="DM Sans, sans-serif" font-size="13" font-weight="600" fill="#26215C" text-anchor="middle" x="348" y="410">Optimistic slots filled</text>
+
+  <line x1="348" y1="428" x2="348" y2="448" stroke="#9c9a91" stroke-width="1" marker-end="url(#arr)"/>
+
+  <!-- Diamond 3 -->
+  <polygon points="348,448 428,474 348,500 268,474" fill="#ffffff" stroke="#c8c6be" stroke-width="1"/>
+  <text font-family="DM Sans, sans-serif" font-size="12" fill="#444441" text-anchor="middle" dominant-baseline="central" x="348" y="474">booked slots = 0?</text>
+
+  <!-- YES right -->
+  <line x1="428" y1="474" x2="494" y2="474" stroke="#9c9a91" stroke-width="1" marker-end="url(#arr)"/>
+  <text font-family="DM Mono, monospace" font-size="10" fill="#9c9a91" text-anchor="middle" x="461" y="467">yes</text>
+  <rect x="494" y="448" width="168" height="70" rx="8" fill="#FAEEDA" stroke="#EF9F27" stroke-width="1"/>
+  <text font-family="DM Mono, monospace" font-size="10" font-weight="500" fill="#854F0B" text-anchor="middle" x="578" y="466" letter-spacing="0.06em">NOT_FILLING</text>
+  <text font-family="DM Sans, sans-serif" font-size="11.5" fill="#633806" text-anchor="middle" x="578" y="484">≥10 slots: investigate</text>
+  <line x1="510" y1="494" x2="646" y2="494" stroke="#EF9F27" stroke-width="0.5" opacity="0.5"/>
+  <text font-family="DM Sans, sans-serif" font-size="11.5" fill="#633806" text-anchor="middle" x="578" y="507">&lt;10: check vs target</text>
+
+  <!-- NO down -->
+  <line x1="348" y1="500" x2="348" y2="520" stroke="#9c9a91" stroke-width="1" marker-end="url(#arr)"/>
+  <text font-family="DM Mono, monospace" font-size="10" fill="#9c9a91" x="354" y="514">no</text>
+
+  <!-- ── STEP 4 ── -->
+  <rect x="148" y="520" width="400" height="56" rx="10" fill="#EEEDFE" stroke="#AFA9EC" stroke-width="1"/>
+  <text font-family="DM Mono, monospace" font-size="10" font-weight="500" fill="#534AB7" text-anchor="middle" x="348" y="540" letter-spacing="0.08em">STEP 4</text>
+  <text font-family="DM Sans, sans-serif" font-size="13" font-weight="600" fill="#26215C" text-anchor="middle" x="348" y="558">Optimistic slot completion rate</text>
+
+  <line x1="348" y1="576" x2="348" y2="596" stroke="#9c9a91" stroke-width="1" marker-end="url(#arr)"/>
+
+  <!-- Diamond 4 -->
+  <polygon points="348,596 428,622 348,648 268,622" fill="#ffffff" stroke="#c8c6be" stroke-width="1"/>
+  <text font-family="DM Sans, sans-serif" font-size="12" fill="#444441" text-anchor="middle" dominant-baseline="central" x="348" y="622">completion rate &lt; 40%?</text>
+
+  <!-- YES right -->
+  <line x1="428" y1="622" x2="494" y2="622" stroke="#9c9a91" stroke-width="1" marker-end="url(#arr)"/>
+  <text font-family="DM Mono, monospace" font-size="10" fill="#9c9a91" text-anchor="middle" x="461" y="615">yes</text>
+  <rect x="494" y="599" width="168" height="56" rx="8" fill="#FAEEDA" stroke="#EF9F27" stroke-width="1"/>
+  <text font-family="DM Mono, monospace" font-size="10" font-weight="500" fill="#854F0B" text-anchor="middle" x="578" y="618" letter-spacing="0.06em">LOW_OB_COMPLETION</text>
+  <text font-family="DM Sans, sans-serif" font-size="12" fill="#633806" text-anchor="middle" x="578" y="637">Tighten booking window</text>
+
+  <!-- NO down -->
+  <line x1="348" y1="648" x2="348" y2="668" stroke="#9c9a91" stroke-width="1" marker-end="url(#arr)"/>
+  <text font-family="DM Mono, monospace" font-size="10" fill="#9c9a91" x="354" y="662">no</text>
+
+  <!-- ── STEP 5 ── -->
+  <rect x="148" y="668" width="400" height="56" rx="10" fill="#EEEDFE" stroke="#AFA9EC" stroke-width="1"/>
+  <text font-family="DM Mono, monospace" font-size="10" font-weight="500" fill="#534AB7" text-anchor="middle" x="348" y="688" letter-spacing="0.08em">STEP 5</text>
+  <text font-family="DM Sans, sans-serif" font-size="13" font-weight="600" fill="#26215C" text-anchor="middle" x="348" y="706">Provider productivity vs. target</text>
+
+  <line x1="348" y1="724" x2="348" y2="744" stroke="#9c9a91" stroke-width="1" marker-end="url(#arr)"/>
+
+  <!-- Diamond 5 -->
+  <polygon points="348,744 428,770 348,796 268,770" fill="#ffffff" stroke="#c8c6be" stroke-width="1"/>
+  <text font-family="DM Sans, sans-serif" font-size="12" fill="#444441" text-anchor="middle" dominant-baseline="central" x="348" y="770">below daily target?</text>
+
+  <!-- YES right -->
+  <line x1="428" y1="770" x2="494" y2="770" stroke="#9c9a91" stroke-width="1" marker-end="url(#arr)"/>
+  <text font-family="DM Mono, monospace" font-size="10" fill="#9c9a91" text-anchor="middle" x="461" y="763">yes</text>
+  <rect x="494" y="744" width="168" height="70" rx="8" fill="#FAEEDA" stroke="#EF9F27" stroke-width="1"/>
+  <text font-family="DM Mono, monospace" font-size="10" font-weight="500" fill="#854F0B" text-anchor="middle" x="578" y="763" letter-spacing="0.06em">UNDER_TARGET</text>
+  <text font-family="DM Sans, sans-serif" font-size="11.5" fill="#633806" text-anchor="middle" x="578" y="781">Lower CPI or raise</text>
+  <text font-family="DM Sans, sans-serif" font-size="11.5" fill="#633806" text-anchor="middle" x="578" y="798">max slots/day</text>
+
+  <!-- NO down -->
+  <line x1="348" y1="796" x2="348" y2="816" stroke="#9c9a91" stroke-width="1" marker-end="url(#arr)"/>
+  <text font-family="DM Mono, monospace" font-size="10" fill="#9c9a91" x="354" y="810">no</text>
+
+  <!-- ── STEP 6 ── -->
+  <rect x="148" y="816" width="400" height="56" rx="10" fill="#E1F5EE" stroke="#5DCAA5" stroke-width="1"/>
+  <text font-family="DM Mono, monospace" font-size="10" font-weight="500" fill="#0F6E56" text-anchor="middle" x="348" y="836" letter-spacing="0.08em">STEP 6</text>
+  <text font-family="DM Sans, sans-serif" font-size="13" font-weight="600" fill="#04342C" text-anchor="middle" x="348" y="854">IDEAL — no change needed</text>
+
+  <line x1="348" y1="872" x2="348" y2="892" stroke="#9c9a91" stroke-width="1" marker-end="url(#arr)"/>
+
+  <!-- END -->
+  <rect x="248" y="892" width="200" height="36" rx="18" fill="#1a1917"/>
+  <text font-family="DM Sans, sans-serif" font-size="13" font-weight="500" fill="#f7f6f2" text-anchor="middle" dominant-baseline="central" x="348" y="910">Maintain current config</text>
+
+  <!-- Right-side connector lines (vertical, connecting flag boxes) -->
+  <!-- Vertical line on right side from HIGH_DOUBLE_BOOK level down, connecting all right-exit flags -->
+  <line x1="34" y1="178" x2="34" y2="178" stroke="none"/>
+
+</svg>
+</div>
+
+<div class="legend">
+  <span class="legend-label">Legend</span>
+  <div class="legend-item"><span class="legend-dot dot-step"></span>Decision step</div>
+  <div class="legend-item"><span class="legend-dot dot-safety"></span>Safety flag</div>
+  <div class="legend-item"><span class="legend-dot dot-action"></span>Action required</div>
+  <div class="legend-item"><span class="legend-dot dot-ideal"></span>Ideal state</div>
+  <div class="legend-item"><span class="legend-dot dot-neutral"></span>Config review</div>
+</div>
+
+<p class="footer-note">Evaluation exits at the first matching condition. Providers flagged IDEAL or MODERATE are excluded from the default dashboard view.</p>
+
+</body>
+</html>
